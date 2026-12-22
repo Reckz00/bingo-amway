@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BINGO PRODUCT - ระบบสุ่มสินค้าแอมเวย์</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Kanit & Prompt -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700;800&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --amway-navy: #0B2D6B;
+      --amway-navy-dark: #071e49;
+      --amway-navy-light: #164499;
+    }
+
+    body {
+      font-family: 'Prompt', 'Kanit', sans-serif;
+      background-color: #ffffff;
+      color: #1e293b;
+      overflow-x: hidden;
+      min-height: 100vh;
+    }
+
+    .font-display {
+      font-family: 'Kanit', sans-serif;
+    }
+
+    /* Pastel Watercolor Splash Background inspired by the BINGO PRODUCT cards */
+    .watercolor-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 8% 10%, rgba(186, 230, 253, 0.55) 0%, transparent 40%),
+        radial-gradient(circle at 92% 8%, rgba(244, 114, 182, 0.25) 0%, transparent 38%),
+        radial-gradient(circle at 80% 18%, rgba(196, 181, 253, 0.35) 0%, transparent 35%),
+        radial-gradient(circle at 15% 88%, rgba(254, 215, 170, 0.35) 0%, transparent 42%),
+        radial-gradient(circle at 88% 85%, rgba(167, 243, 208, 0.28) 0%, transparent 40%),
+        #ffffff;
+    }
+
+    /* Amway A Logo Badge */
+    .amway-badge {
+      background: var(--amway-navy);
+      color: #ffffff;
+      border-radius: 1rem;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(11, 45, 107, 0.28);
+      position: relative;
+    }
+
+    /* Drawing pulse animation */
+    @keyframes popIn {
+      0% { transform: scale(0.86); opacity: 0.4; }
+      55% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .animate-pop {
+      animation: popIn 0.42s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3.6s ease-in-out infinite;
+    }
+
+    /* Custom button 3D feel */
+    .btn-draw {
+      background: linear-gradient(135deg, #13408F 0%, #0B2D6B 100%);
+      box-shadow: 0 8px 0 #061b42, 0 14px 28px rgba(11, 45, 107, 0.28);
+      transition: all 0.14s ease;
+    }
+    .btn-draw:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+      box-shadow: 0 9px 0 #061b42, 0 18px 32px rgba(11, 45, 107, 0.32);
+    }
+    .btn-draw:active:not(:disabled) {
+      transform: translateY(6px);
+      box-shadow: 0 2px 0 #061b42, 0 6px 12px rgba(11, 45, 107, 0.22);
+    }
+    .btn-draw:disabled {
+      background: #94a3b8;
+      box-shadow: 0 4px 0 #64748b;
+      cursor: not-allowed;
+    }
+
+    /* Bingo Checklist Cell */
+    .bingo-cell {
+      transition: all 0.2s ease;
+      border: 2px solid #e2e8f0;
+    }
+    .bingo-cell:hover {
+      border-color: #93c5fd;
+      transform: translateY(-2px);
+    }
+    .bingo-cell.drawn {
+      border-color: var(--amway-navy);
+      background: linear-gradient(145deg, #eff6ff 0%, #dbeafe 100%);
+      box-shadow: 0 4px 12px rgba(11, 45, 107, 0.12);
+    }
+
+    /* Confetti canvas overlay */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-blue-100 selection:text-blue-900">
+  <!-- Watercolor Pastel Background -->
+  <div class="watercolor-bg"></div>
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Main Container -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
+
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6 sm:mb-8">
+      <div class="flex items-center gap-4">
+        <!-- Playful Amway A Logo Box -->
+        <div class="amway-badge w-14 h-14 sm:w-16 sm:h-16 shrink-0 animate-float">
+          <span class="font-display font-extrabold text-3xl sm:text-4xl leading-none tracking-tight">A</span>
+          <span class="block w-7 sm:w-8 h-1 bg-white rounded-full mt-0.5 -rotate-3"></span>
+        </div>
+        <div>
+          <h1 class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl tracking-tight text-[#0B2D6B] leading-none">
+            BINGO PRODUCT
+          </h1>
+          <p class="text-slate-600 text-sm sm:text-base font-medium mt-1">
+            ระบบสุ่มชื่อสินค้าแอมเวย์ (อิงแคตตาล็อก &amp; การ์ดปี 2026)
+          </p>
+        </div>
+      </div>
+
+      <!-- Top Controls (Sound & Reset) -->
+      <div class="flex items-center gap-2.5 flex-wrap justify-center">
+        <button id="soundToggleBtn" type="button"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/90 border-2 border-slate-200 text-slate-700 font-medium text-sm shadow-sm hover:border-[#0B2D6B] hover:text-[#0B2D6B] transition cursor-pointer">
+          <span id="soundIcon">🔊</span>
+          <span id="soundLabel">เสียง: เปิด</span>
+        </button>
+        <button id="resetOpenBtn" type="button"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/90 border-2 border-rose-200 text-rose-600 font-medium text-sm shadow-sm hover:bg-rose-50 hover:border-rose-400 transition cursor-pointer">
+          <span>🔄</span>
+          <span>เริ่มเกมใหม่</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Mode Filter & Progress Strip -->
+    <section class="bg-white/85 backdrop-blur-md border border-slate-200/80 rounded-3xl p-4 sm:p-5 shadow-sm mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex items-center gap-2 flex-wrap justify-center md:justify-start">
+        <span class="text-xs sm:text-sm font-semibold text-slate-500 mr-1">ชุดสินค้า:</span>
+        <button id="modeAllBtn" type="button"
+          class="px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-[#0B2D6B] text-white shadow-sm">
+          ทั้งหมด (28 รายการ)
+        </button>
+        <button id="modeStandardBtn" type="button"
+          class="px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200">
+          ชุดมาตรฐานหน้า 1–6 (22 รายการ)
+        </button>
+      </div>
+
+      <!-- Progress Stats -->
+      <div class="flex items-center gap-4 text-sm sm:text-base font-semibold">
+        <div class="px-4 py-1.5 rounded-2xl bg-blue-50 text-[#0B2D6B] border border-blue-100">
+          ออกแล้ว <span id="drawnCount" class="font-display font-bold text-lg">0</span> / <span id="totalCount">28</span>
+        </div>
+        <div class="px-4 py-1.5 rounded-2xl bg-emerald-50 text-emerald-700 border border-emerald-100">
+          เหลือ <span id="remainingCount" class="font-display font-bold text-lg">28</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Draw Stage -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8 items-stretch">
+      <!-- Big Current Product Display Card -->
+      <div class="lg:col-span-8 bg-white/95 backdrop-blur rounded-[2rem] border-2 border-[#0B2D6B]/15 shadow-xl shadow-blue-900/5 p-6 sm:p-10 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[340px] sm:min-h-[390px]">
+        <!-- Corner pastel accents -->
+        <div class="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-pink-200/35 blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-12 -left-12 w-44 h-44 rounded-full bg-sky-200/40 blur-2xl pointer-events-none"></div>
+
+        <div id="stageContent" class="relative z-10 w-full flex flex-col items-center">
+          <!-- Category Badge -->
+          <span id="currentCategoryBadge"
+            class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide bg-slate-100 text-slate-600 mb-5">
+            พร้อมเริ่มเกมบิงโกสินค้า
+          </span>
+
+          <!-- Icon Circle -->
+          <div id="currentIconCircle"
+            class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-blue-50 border-4 border-white shadow-lg flex items-center justify-center text-6xl sm:text-7xl mb-5 transition-colors duration-300">
+            🎁
+          </div>
+
+          <!-- Big Thai Product Name -->
+          <h2 id="currentThaiName"
+            class="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#0B2D6B] leading-tight max-w-2xl">
+            กดปุ่ม “สุ่มสินค้าเลย!”
+          </h2>
+
+          <!-- English Subtitle -->
+          <p id="currentEngName" class="text-slate-500 text-base sm:text-xl font-medium mt-2">
+            Ready to draw Amway products
+          </p>
+        </div>
+
+        <!-- Order badge when drawn -->
+        <div id="drawOrderBadge"
+          class="hidden absolute top-4 left-4 sm:top-6 sm:left-6 px-3.5 py-1.5 rounded-2xl bg-[#0B2D6B] text-white font-display font-bold text-sm shadow-md">
+          #1
+        </div>
+      </div>
+
+      <!-- Control & Recent Draws Sidebar -->
+      <div class="lg:col-span-4 flex flex-col gap-5">
+        <!-- Big Action Button Card -->
+        <div class="bg-white/95 rounded-[2rem] border-2 border-slate-200/80 shadow-lg p-6 flex flex-col items-center justify-center text-center">
+          <button id="drawBtn" type="button"
+            class="btn-draw w-full py-5 sm:py-6 px-6 rounded-2xl text-white font-display font-extrabold text-2xl sm:text-3xl tracking-wide flex items-center justify-center gap-3 cursor-pointer">
+            <span>🎲</span>
+            <span>สุ่มสินค้าเลย!</span>
+          </button>
+          <p id="drawHint" class="text-xs sm:text-sm text-slate-500 mt-3.5">
+            กดปุ่มเพื่อสุ่มชื่อสินค้า หรือกด <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-700 font-semibold">Spacebar</kbd>
+          </p>
+        </div>
+
+        <!-- Recent Draws (Last 5) -->
+        <div class="bg-white/95 rounded-[2rem] border-2 border-slate-200/80 shadow-sm p-5 flex-1 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="font-display font-bold text-lg text-[#0B2D6B] flex items-center gap-2">
+              <span>🕒</span> ประวัติการออกล่าสุด
+            </h3>
+            <span class="text-xs font-medium text-slate-400">5 รายการล่าสุด</span>
+          </div>
+          <div id="recentList" class="flex flex-col gap-2.5 flex-1 justify-center">
+            <div class="text-center text-slate-400 text-sm py-6 border-2 border-dashed border-slate-200 rounded-2xl">
+              ยังไม่มีสินค้าที่ถูกสุ่มออก
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- All Products Bingo Verification Board -->
+    <section class="bg-white/95 backdrop-blur rounded-[2rem] border-2 border-slate-200/80 shadow-md p-5 sm:p-7">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+        <div>
+          <h3 class="font-display font-bold text-xl sm:text-2xl text-[#0B2D6B] flex items-center gap-2">
+            <span>📋</span> กระดานตรวจสอบสินค้าทั้งหมด
+          </h3>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            สินค้าที่ออกแล้วจะขึ้นกรอบสีน้ำเงินและเครื่องหมาย ✓ (คลิกที่ช่องเพื่อเช็กหรือยกเลิกได้ด้วยตนเอง)
+          </p>
+        </div>
+        <div class="flex items-center gap-3 text-xs font-semibold">
+          <span class="inline-flex items-center gap-1.5 text-[#0B2D6B]">
+            <span class="w-3.5 h-3.5 rounded bg-blue-100 border-2 border-[#0B2D6B]"></span> ออกแล้ว
+          </span>
+          <span class="inline-flex items-center gap-1.5 text-slate-500">
+            <span class="w-3.5 h-3.5 rounded bg-white border-2 border-slate-200"></span> ยังไม่ออก
+          </span>
+        </div>
+      </div>
+
+      <div id="checklistGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-3.5">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <footer class="text-center text-slate-400 text-xs sm:text-sm mt-8 pb-4">
+      ออกแบบสำหรับกิจกรรม BINGO PRODUCT สินค้าแอมเวย์ • ใช้งานได้ออฟไลน์ 100%
+    </footer>
+  </div>
+
+  <!-- Custom Confirmation Modal (No alert/confirm) -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center border border-slate-100 animate-pop">
+      <div class="w-16 h-16 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center text-3xl mx-auto mb-4">
+        🔄
+      </div>
+      <h4 class="font-display font-bold text-xl text-slate-800">เริ่มเกมใหม่ใช่ไหม?</h4>
+      <p class="text-slate-500 text-sm mt-1.5 mb-6">
+        ประวัติการสุ่มสินค้าทั้งหมดจะถูกล้าง เพื่อเริ่มเล่นรอบใหม่
+      </p>
+      <div class="flex items-center gap-3">
+        <button id="cancelResetBtn" type="button"
+          class="flex-1 py-3 rounded-2xl bg-slate-100 text-slate-700 font-semibold hover:bg-slate-200 transition cursor-pointer">
+          ยกเลิก
+        </button>
+        <button id="confirmResetBtn" type="button"
+          class="flex-1 py-3 rounded-2xl bg-rose-500 text-white font-semibold hover:bg-rose-600 shadow-md transition cursor-pointer">
+          รีเซ็ตเกม
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==============================
+    // 1. PRODUCT DATABASE (28 Items)
+    // ==============================
+    const PRODUCTS = [
+      // อาหารเสริม/สุขภาพ (Nutrilite) [10 รายการ - ชุดมาตรฐาน]
+      { id: 1, th: "นิวทริไลท์ ออล แพลนท์ โปรตีน", en: "All Plant Protein 450g", cat: "อาหารเสริม/สุขภาพ", icon: "🥛", badgeClass: "bg-emerald-100 text-emerald-800", circleClass: "bg-emerald-50", standard: true },
+      { id: 2, th: "นิวทริไลท์ ออล แพลนท์ โปรตีน พลัส", en: "All Plant Protein Plus", cat: "อาหารเสริม/สุขภาพ", icon: "🌾", badgeClass: "bg-emerald-100 text-emerald-800", circleClass: "bg-emerald-50", standard: true },
+      { id: 3, th: "นิวทริไลท์ โปรตีน กลิ่นเบอร์รี", en: "All Plant Protein Berry", cat: "อาหารเสริม/สุขภาพ", icon: "🫐", badgeClass: "bg-pink-100 text-pink-800", circleClass: "bg-pink-50", standard: true },
+      { id: 4, th: "นิวทริไลท์ ดับเบิ้ล เอ็กซ์ ไฟโตเบลนด์", en: "Double X Phytoblend", cat: "อาหารเสริม/สุขภาพ", icon: "🌈", badgeClass: "bg-emerald-100 text-emerald-800", circleClass: "bg-emerald-50", standard: true },
+      { id: 5, th: "นิวทริไลท์ ไบโอ ซี พลัส", en: "Bio C Plus", cat: "อาหารเสริม/สุขภาพ", icon: "🍒", badgeClass: "bg-lime-100 text-lime-800", circleClass: "bg-lime-50", standard: true },
+      { id: 6, th: "นิวทริไลท์ วิตามิน บี พลัส", en: "Vitamin B Plus", cat: "อาหารเสริม/สุขภาพ", icon: "⚡", badgeClass: "bg-amber-100 text-amber-800", circleClass: "bg-amber-50", standard: true },
+      { id: 7, th: "นิวทริไลท์ เลซิติน อี", en: "Lecithin E", cat: "อาหารเสริม/สุขภาพ", icon: "🍯", badgeClass: "bg-yellow-100 text-yellow-800", circleClass: "bg-yellow-50", standard: true },
+      { id: 8, th: "นิวทริไลท์ ทริปเปิล โอเมก้า", en: "Triple Omega", cat: "อาหารเสริม/สุขภาพ", icon: "🐟", badgeClass: "bg-sky-100 text-sky-800", circleClass: "bg-sky-50", standard: true },
+      { id: 9, th: "นิวทริไลท์ โพรไบโอติก", en: "Probiotic (30 sachets)", cat: "อาหารเสริม/สุขภาพ", icon: "🦠", badgeClass: "bg-teal-100 text-teal-800", circleClass: "bg-teal-50", standard: true },
+      { id: 10, th: "นิวทริไลท์ ไฟโตมิกซ์ พาวเดอร์ อะเซโรลา-ซี", en: "Phytomix Powder Acerola-C", cat: "อาหารเสริม/สุขภาพ", icon: "🥤", badgeClass: "bg-rose-100 text-rose-800", circleClass: "bg-rose-50", standard: true },
+
+      // ควบคุมน้ำหนัก (BodyKey) [2 ชุดมาตรฐาน + 2 หน้า 7–8]
+      { id: 11, th: "บอดี้คีย์ รสโกโก้", en: "BodyKey Less Sugar Cocoa", cat: "ควบคุมน้ำหนัก", icon: "🍫", badgeClass: "bg-amber-100 text-amber-900", circleClass: "bg-amber-50", standard: true },
+      { id: 12, th: "บอดี้คีย์ รสกาแฟ", en: "BodyKey Less Sugar Coffee", cat: "ควบคุมน้ำหนัก", icon: "☕", badgeClass: "bg-stone-200 text-stone-800", circleClass: "bg-stone-100", standard: true },
+      { id: 13, th: "บอดี้คีย์ รสกล้วย", en: "BodyKey Less Sugar Banana", cat: "ควบคุมน้ำหนัก", icon: "🍌", badgeClass: "bg-yellow-100 text-yellow-800", circleClass: "bg-yellow-50", standard: false },
+      { id: 14, th: "บอดี้คีย์ รสเบอร์รี", en: "BodyKey Less Sugar Berry", cat: "ควบคุมน้ำหนัก", icon: "🍓", badgeClass: "bg-rose-100 text-rose-700", circleClass: "bg-rose-50", standard: false },
+
+      // เครื่องใช้ไฟฟ้า (eSpring & Atmosphere) [2 รายการ - ชุดมาตรฐาน]
+      { id: 15, th: "เครื่องกรองน้ำ อีสปริง", en: "eSpring Water Purifier", cat: "เครื่องใช้ไฟฟ้า", icon: "💧", badgeClass: "bg-sky-100 text-sky-900", circleClass: "bg-sky-50", standard: true },
+      { id: 16, th: "เครื่องกรองอากาศ แอทโมสเฟียร์ สกาย", en: "Atmosphere Sky Air Treatment System", cat: "เครื่องใช้ไฟฟ้า", icon: "🌬️", badgeClass: "bg-indigo-100 text-indigo-800", circleClass: "bg-indigo-50", standard: true },
+
+      // ความงาม (Artistry) [2 ชุดมาตรฐาน + 3 หน้า 7–8]
+      { id: 17, th: "อาร์ทิสทรี รีนิววิ่ง โฟมมิ่ง คลีนเซอร์", en: "Artistry Renewing Foaming Cleanser", cat: "ความงาม (Artistry)", icon: "🫧", badgeClass: "bg-cyan-100 text-cyan-800", circleClass: "bg-cyan-50", standard: true },
+      { id: 18, th: "อาร์ทิสทรี วิตามินซี + เอชเอ ทริปเปิล เดลี่ เซรั่ม", en: "Artistry Vitamin C+HA3 Daily Serum", cat: "ความงาม (Artistry)", icon: "🍊", badgeClass: "bg-orange-100 text-orange-800", circleClass: "bg-orange-50", standard: true },
+      { id: 19, th: "อาร์ทิสทรี ลองเจวิที อาย ครีม", en: "Artistry LongXevity Eye Cream", cat: "ความงาม (Artistry)", icon: "✨", badgeClass: "bg-yellow-100 text-yellow-900", circleClass: "bg-amber-50", standard: false },
+      { id: 20, th: "อาร์ทิสทรี เมคอัพ รีมูฟเวอร์ + คลีนซิ่ง ออยล์", en: "Artistry Makeup Remover + Cleansing Oil", cat: "ความงาม (Artistry)", icon: "🧴", badgeClass: "bg-fuchsia-100 text-fuchsia-800", circleClass: "bg-fuchsia-50", standard: false },
+      { id: 21, th: "อาร์ทิสทรี กันแดด", en: "Artistry Sunscreen / UV Protect", cat: "ความงาม (Artistry)", icon: "☀️", badgeClass: "bg-amber-100 text-amber-800", circleClass: "bg-amber-50", standard: false },
+
+      // ดูแลช่องปาก (Glister) [3 รายการ - ชุดมาตรฐาน]
+      { id: 22, th: "ยาสีฟัน กลิสเทอร์ ฟลูออไรด์ (หลอดฟ้า)", en: "Glister Multi-Action Fluoride", cat: "ดูแลช่องปาก", icon: "🪥", badgeClass: "bg-blue-100 text-blue-800", circleClass: "bg-blue-50", standard: true },
+      { id: 23, th: "ยาสีฟัน กลิสเทอร์ ไวท์ ที (หลอดเขียว)", en: "Glister Multi-Action White Tea", cat: "ดูแลช่องปาก", icon: "🍵", badgeClass: "bg-green-100 text-green-800", circleClass: "bg-green-50", standard: true },
+      { id: 24, th: "สเปรย์ระงับกลิ่นปาก กลิสเทอร์ รสมิ้นท์", en: "Glister Mint Refresher Spray", cat: "ดูแลช่องปาก", icon: "🌿", badgeClass: "bg-sky-100 text-sky-700", circleClass: "bg-sky-50", standard: true },
+
+      // ดูแลเส้นผม (Satinique) [1 รายการ - หน้า 7–8]
+      { id: 25, th: "ซาทินิค แชมพู", en: "Satinique Shampoo", cat: "ดูแลเส้นผม", icon: "💆‍♀️", badgeClass: "bg-purple-100 text-purple-800", circleClass: "bg-purple-50", standard: false },
+
+      // ของใช้ในบ้าน (Amway Home) [3 รายการ - ชุดมาตรฐาน]
+      { id: 26, th: "แอมเวย์ โฮม แอล.โอ.ซี.", en: "Amway Home L.O.C.", cat: "ของใช้ในบ้าน", icon: "🏠", badgeClass: "bg-emerald-100 text-emerald-900", circleClass: "bg-emerald-50", standard: true },
+      { id: 27, th: "แอมเวย์ โฮม ดิช ดรอปส์", en: "Amway Home Dish Drops", cat: "ของใช้ในบ้าน", icon: "🍽️", badgeClass: "bg-yellow-100 text-yellow-800", circleClass: "bg-yellow-50", standard: true },
+      { id: 28, th: "แอมเวย์ โฮม เอสเอ8 พรีเมียม", en: "Amway Home SA8 Premium", cat: "ของใช้ในบ้าน", icon: "🧺", badgeClass: "bg-cyan-100 text-cyan-900", circleClass: "bg-cyan-50", standard: true }
+    ];
+
+    // ==============================
+    // 2. STATE MANAGEMENT
+    // ==============================
+    let activeMode = 'all'; // 'all' | 'standard'
+    let drawnIds = []; // Ordered list of drawn product IDs
+    let isRolling = false;
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    // DOM References
+    const drawnCountEl = document.getElementById('drawnCount');
+    const totalCountEl = document.getElementById('totalCount');
+    const remainingCountEl = document.getElementById('remainingCount');
+    const currentCategoryBadge = document.getElementById('currentCategoryBadge');
+    const currentIconCircle = document.getElementById('currentIconCircle');
+    const currentThaiName = document.getElementById('currentThaiName');
+    const currentEngName = document.getElementById('currentEngName');
+    const drawOrderBadge = document.getElementById('drawOrderBadge');
+    const stageContent = document.getElementById('stageContent');
+    const drawBtn = document.getElementById('drawBtn');
+    const drawHint = document.getElementById('drawHint');
+    const recentList = document.getElementById('recentList');
+    const checklistGrid = document.getElementById('checklistGrid');
+
+    const modeAllBtn = document.getElementById('modeAllBtn');
+    const modeStandardBtn = document.getElementById('modeStandardBtn');
+    const soundToggleBtn = document.getElementById('soundToggleBtn');
+    const soundIcon = document.getElementById('soundIcon');
+    const soundLabel = document.getElementById('soundLabel');
+
+    const resetOpenBtn = document.getElementById('resetOpenBtn');
+    const resetModal = document.getElementById('resetModal');
+    const cancelResetBtn = document.getElementById('cancelResetBtn');
+    const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+    function getActiveProducts() {
+      return activeMode === 'all' ? PRODUCTS : PRODUCTS.filter(p => p.standard);
+    }
+
+    // ==============================
+    // 3. WEB AUDIO SYNTH (Offline SFX)
+    // ==============================
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) {
+          audioCtx = new AudioContextClass();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playTick() {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(520 + Math.random() * 140, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.055);
+      } catch (e) {}
+    }
+
+    function playWinChime() {
+      if (!soundEnabled) return;
+      try {
+        ensureAudio();
+        if (!audioCtx) return;
+        const notes = [523.25, 659.25, 783.99, 1046.5]; // C5 E5 G5 C6
+        notes.forEach((freq, idx) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          const startTime = audioCtx.currentTime + idx * 0.09;
+          osc.frequency.setValueAtTime(freq, startTime);
+          gain.gain.setValueAtTime(0.12, startTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.38);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(startTime);
+          osc.stop(startTime + 0.4);
+        });
+      } catch (e) {}
+    }
+
+    // ==============================
+    // 4. CONFETTI BURST (Lightweight)
+    // ==============================
+    const confettiCanvas = document.getElementById('confetti-canvas');
+    const cCtx = confettiCanvas.getContext('2d');
+    let confettiParticles = [];
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeConfetti);
+    resizeConfetti();
+
+    function fireConfetti() {
+      const colors = ['#0B2D6B', '#3b82f6', '#f472b6', '#fbbf24', '#34d399', '#a78bfa'];
+      for (let i = 0; i < 48; i++) {
+        confettiParticles.push({
+          x: window.innerWidth / 2,
+          y: window.innerHeight * 0.36,
+          vx: (Math.random() - 0.5) * 14,
+          vy: -Math.random() * 11 - 4,
+          size: Math.random() * 8 + 5,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          rotation: Math.random() * Math.PI,
+          vRot: (Math.random() - 0.5) * 0.25,
+          alpha: 1
+        });
+      }
+      requestAnimationFrame(updateConfetti);
+    }
+
+    function updateConfetti() {
+      cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confettiParticles = confettiParticles.filter(p => p.alpha > 0.02);
+      confettiParticles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.38;
+        p.rotation += p.vRot;
+        p.alpha -= 0.016;
+        cCtx.save();
+        cCtx.translate(p.x, p.y);
+        cCtx.rotate(p.rotation);
+        cCtx.globalAlpha = Math.max(0, p.alpha);
+        cCtx.fillStyle = p.color;
+        cCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+        cCtx.restore();
+      });
+      if (confettiParticles.length > 0) {
+        requestAnimationFrame(updateConfetti);
+      }
+    }
+
+    // ==============================
+    // 5. UI RENDERING
+    // ==============================
+    function displayProductOnStage(product, orderNumber = null, animate = false) {
+      if (!product) {
+        currentCategoryBadge.className = "inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide bg-slate-100 text-slate-600 mb-5";
+        currentCategoryBadge.textContent = "พร้อมเริ่มเกมบิงโกสินค้า";
+        currentIconCircle.className = "w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-blue-50 border-4 border-white shadow-lg flex items-center justify-center text-6xl sm:text-7xl mb-5 transition-colors duration-300";
+        currentIconCircle.textContent = "🎁";
+        currentThaiName.textContent = "กดปุ่ม “สุ่มสินค้าเลย!”";
+        currentEngName.textContent = "Ready to draw Amway products";
+        drawOrderBadge.classList.add('hidden');
+        return;
+      }
+
+      currentCategoryBadge.className = `inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wide mb-5 ${product.badgeClass}`;
+      currentCategoryBadge.textContent = product.cat;
+
+      currentIconCircle.className = `w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-white shadow-lg flex items-center justify-center text-6xl sm:text-7xl mb-5 transition-colors duration-300 ${product.circleClass}`;
+      currentIconCircle.textContent = product.icon;
+
+      currentThaiName.textContent = product.th;
+      currentEngName.textContent = product.en;
+
+      if (orderNumber !== null) {
+        drawOrderBadge.textContent = `ลำดับที่ #${orderNumber}`;
+        drawOrderBadge.classList.remove('hidden');
+      } else {
+        drawOrderBadge.classList.add('hidden');
+      }
+
+      if (animate) {
+        stageContent.classList.remove('animate-pop');
+        void stageContent.offsetWidth; // Trigger reflow
+        stageContent.classList.add('animate-pop');
+      }
+    }
+
+    function updateStatsAndButtons() {
+      const list = getActiveProducts();
+      const activeIds = new Set(list.map(p => p.id));
+      const drawnInActive = drawnIds.filter(id => activeIds.has(id));
+      const remaining = list.length - drawnInActive.length;
+
+      drawnCountEl.textContent = drawnInActive.length;
+      totalCountEl.textContent = list.length;
+      remainingCountEl.textContent = remaining;
+
+      if (remaining === 0) {
+        drawBtn.disabled = true;
+        drawBtn.innerHTML = '<span>🎉</span><span>ออกครบทุกรายการแล้ว!</span>';
+        drawHint.textContent = 'กด “เริ่มเกมใหม่” ด้านบนเพื่อเล่นรอบถัดไป';
+      } else {
+        drawBtn.disabled = isRolling;
+        drawBtn.innerHTML = isRolling
+          ? '<span>⏳</span><span>กำลังสุ่ม...</span>'
+          : '<span>🎲</span><span>สุ่มสินค้าเลย!</span>';
+        drawHint.innerHTML = 'กดปุ่มเพื่อสุ่มชื่อสินค้า หรือกด <kbd class="px-1.5 py-0.5 bg-slate-100 border border-slate-300 rounded text-slate-700 font-semibold">Spacebar</kbd>';
+      }
+    }
+
+    function renderRecentList() {
+      const list = getActiveProducts();
+      const map = new Map(list.map(p => [p.id, p]));
+      const activeDrawn = drawnIds.filter(id => map.has(id));
+
+      if (activeDrawn.length === 0) {
+        recentList.innerHTML = `
+          <div class="text-center text-slate-400 text-sm py-6 border-2 border-dashed border-slate-200 rounded-2xl">
+            ยังไม่มีสินค้าที่ถูกสุ่มออก
+          </div>`;
+        return;
+      }
+
+      const lastFive = activeDrawn.slice(-5).reverse();
+      recentList.innerHTML = lastFive.map((id, idx) => {
+        const p = map.get(id);
+        const orderNum = activeDrawn.length - idx;
+        return `
+          <div class="flex items-center gap-3 p-2.5 rounded-2xl border ${idx === 0 ? 'bg-blue-50/90 border-[#0B2D6B]/30 shadow-sm' : 'bg-slate-50 border-slate-200/70'}">
+            <div class="w-9 h-9 rounded-xl ${p.circleClass} flex items-center justify-center text-lg shrink-0 shadow-inner">
+              ${p.icon}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="text-sm font-bold text-slate-800 truncate">${p.th}</div>
+              <div class="text-[11px] text-slate-500 truncate">${p.en}</div>
+            </div>
+            <span class="px-2 py-0.5 rounded-lg text-[11px] font-display font-bold ${idx === 0 ? 'bg-[#0B2D6B] text-white' : 'bg-slate-200 text-slate-600'} shrink-0">
+              #${orderNum}
+            </span>
+          </div>`;
+      }).join('');
+    }
+
+    function renderChecklistGrid() {
+      const list = getActiveProducts();
+      const drawnSet = new Set(drawnIds);
+
+      checklistGrid.innerHTML = list.map(p => {
+        const isDrawn = drawnSet.has(p.id);
+        return `
+          <button type="button" data-id="${p.id}"
+            class="bingo-cell text-left p-3 rounded-2xl bg-white relative flex flex-col justify-between min-h-[106px] cursor-pointer ${isDrawn ? 'drawn' : ''}">
+            ${isDrawn ? `<span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-[#0B2D6B] text-white text-xs font-bold flex items-center justify-center shadow">✓</span>` : ''}
+            <div class="flex items-start justify-between gap-2 mb-2">
+              <div class="w-9 h-9 rounded-xl ${p.circleClass} flex items-center justify-center text-xl shrink-0">
+                ${p.icon}
+              </div>
+              <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${p.badgeClass} leading-tight text-right">
+                ${p.cat.split('/')[0]}
+              </span>
+            </div>
+            <div>
+              <div class="text-xs sm:text-[13px] font-bold leading-snug ${isDrawn ? 'text-[#0B2D6B]' : 'text-slate-700'}">
+                ${p.th}
+              </div>
+              <div class="text-[10px] sm:text-[11px] text-slate-400 truncate mt-0.5">
+                ${p.en}
+              </div>
+            </div>
+          </button>`;
+      }).join('');
+
+      // Attach click handlers for manual toggle/inspection
+      checklistGrid.querySelectorAll('button[data-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (isRolling) return;
+          const id = Number(btn.getAttribute('data-id'));
+          const product = PRODUCTS.find(x => x.id === id);
+          if (!product) return;
+
+          const idx = drawnIds.indexOf(id);
+          if (idx === -1) {
+            drawnIds.push(id);
+            const activeList = getActiveProducts();
+            const orderNum = drawnIds.filter(did => activeList.some(ap => ap.id === did)).length;
+            displayProductOnStage(product, orderNum, true);
+            playTick();
+          } else {
+            drawnIds.splice(idx, 1);
+            const activeList = getActiveProducts();
+            const activeDrawn = drawnIds.filter(did => activeList.some(ap => ap.id === did));
+            if (activeDrawn.length > 0) {
+              const latest = PRODUCTS.find(x => x.id === activeDrawn[activeDrawn.length - 1]);
+              displayProductOnStage(latest, activeDrawn.length, false);
+            } else {
+              displayProductOnStage(null);
+            }
+          }
+          renderAll();
+        });
+      });
+    }
+
+    function renderAll() {
+      updateStatsAndButtons();
+      renderRecentList();
+      renderChecklistGrid();
+    }
+
+    // ==============================
+    // 6. DRAW ANIMATION LOGIC
+    // ==============================
+    function drawProduct() {
+      if (isRolling) return;
+      const list = getActiveProducts();
+      const drawnSet = new Set(drawnIds);
+      const remaining = list.filter(p => !drawnSet.has(p.id));
+      if (remaining.length === 0) return;
+
+      isRolling = true;
+      updateStatsAndButtons();
+
+      const winner = remaining[Math.floor(Math.random() * remaining.length)];
+      let step = 0;
+      const totalSteps = 18;
+
+      function tick() {
+        step++;
+        if (step < totalSteps) {
+          const randItem = remaining[Math.floor(Math.random() * remaining.length)];
+          displayProductOnStage(randItem, null, false);
+          playTick();
+          // Smooth easing delay
+          const delay = 55 + Math.pow(step / totalSteps, 2.2) * 190;
+          setTimeout(tick, delay);
+        } else {
+          // Final reveal
+          drawnIds.push(winner.id);
+          const activeDrawnCount = drawnIds.filter(id => list.some(p => p.id === id)).length;
+          isRolling = false;
+          displayProductOnStage(winner, activeDrawnCount, true);
+          playWinChime();
+          fireConfetti();
+          renderAll();
+        }
+      }
+
+      tick();
+    }
+
+    // ==============================
+    // 7. EVENT LISTENERS
+    // ==============================
+    drawBtn.addEventListener('click', drawProduct);
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && resetModal.classList.contains('hidden')) {
+        e.preventDefault();
+        drawProduct();
+      }
+    });
+
+    // Mode Switching
+    modeAllBtn.addEventListener('click', () => {
+      if (activeMode === 'all' || isRolling) return;
+      activeMode = 'all';
+      modeAllBtn.className = "px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-[#0B2D6B] text-white shadow-sm";
+      modeStandardBtn.className = "px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200";
+      renderAll();
+    });
+
+    modeStandardBtn.addEventListener('click', () => {
+      if (activeMode === 'standard' || isRolling) return;
+      activeMode = 'standard';
+      modeStandardBtn.className = "px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-[#0B2D6B] text-white shadow-sm";
+      modeAllBtn.className = "px-4 py-2 rounded-xl text-sm font-semibold transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200";
+      renderAll();
+    });
+
+    // Sound Toggle
+    soundToggleBtn.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundIcon.textContent = soundEnabled ? '🔊' : '🔇';
+      soundLabel.textContent = soundEnabled ? 'เสียง: เปิด' : 'เสียง: ปิด';
+    });
+
+    // Reset Modal
+    resetOpenBtn.addEventListener('click', () => {
+      if (isRolling) return;
+      resetModal.classList.remove('hidden');
+    });
+    cancelResetBtn.addEventListener('click', () => resetModal.classList.add('hidden'));
+    resetModal.addEventListener('click', (e) => {
+      if (e.target === resetModal) resetModal.classList.add('hidden');
+    });
+    confirmResetBtn.addEventListener('click', () => {
+      drawnIds = [];
+      resetModal.classList.add('hidden');
+      displayProductOnStage(null);
+      renderAll();
+    });
+
+    // Initial render
+    renderAll();
+  </script>
+</body>
+</html>
